@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rootpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-coderoyale}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - coderoyale-network
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redispassword}
+    volumes:
+      - redis_data:/data
+    networks:
+      - coderoyale-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-root}:${POSTGRES_PASSWORD:-rootpassword}@postgres:5432/${POSTGRES_DB:-coderoyale}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}
+      - INTERNAL_SECRET=${INTERNAL_SECRET}
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - coderoyale-network
+
+  execution:
+    build:
+      context: ./execution
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}
+      - INTERNAL_SECRET=${INTERNAL_SECRET}
+      - API_INTERNAL_BRIDGE_URL=http://backend:4000/api/v1/internal/result
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock # Required to spawn native execution containers
+    depends_on:
+      - redis
+      - backend
+    networks:
+      - coderoyale-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL:-http://localhost:4000}
+    depends_on:
+      - backend
+    networks:
+      - coderoyale-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  coderoyale-network:
+    driver: bridge

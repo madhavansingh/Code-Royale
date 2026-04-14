@@ -1,0 +1,98 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+enum MatchStatus {
+  QUEUEING
+  ACTIVE
+  COMPLETED
+  ANNULLED
+}
+
+enum SubmissionResult {
+  PASS
+  FAIL
+  TLE
+  MLE
+  COMPILE_ERROR
+  SERVER_ERROR
+}
+
+model User {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username       String           @unique @db.VarChar(32)
+  email          String           @unique @db.VarChar(255)
+  password_hash  String?          @db.VarChar(255)
+  rating         Int              @default(1200)
+  matches_played Int              @default(0)
+  wins           Int              @default(0)
+  losses         Int              @default(0)
+  is_active      Boolean          @default(true)
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime         @default(now()) @updatedAt @db.Timestamptz(6)
+  matchesAsP1    Match[]          @relation("player1")
+  matchesAsP2    Match[]          @relation("player2")
+  wonMatches     Match[]          @relation("winner")
+  submissions    Submission[]
+  ratingsHistory RatingsHistory[]
+}
+
+model Match {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  player1_id         String           @db.Uuid
+  player1            User             @relation("player1", fields: [player1_id], references: [id])
+  player2_id         String           @db.Uuid
+  player2            User             @relation("player2", fields: [player2_id], references: [id])
+  problem_id         String           @db.Uuid
+  start_time         DateTime         @db.Timestamptz(6)
+  end_time           DateTime?        @db.Timestamptz(6)
+  winner_id          String?          @db.Uuid
+  winner             User?            @relation("winner", fields: [winner_id], references: [id])
+  status             MatchStatus      @default(ACTIVE)
+  tie_breaker_reason String?          @db.VarChar(50)
+  created_at         DateTime         @default(now()) @db.Timestamptz(6)
+  submissions        Submission[]
+  ratingsHistory     RatingsHistory[]
+
+  @@index([player1_id])
+  @@index([player2_id])
+}
+
+model Submission {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  match_id          String           @db.Uuid
+  match             Match            @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  user_id           String           @db.Uuid
+  user              User             @relation(fields: [user_id], references: [id])
+  code              String           @db.Text
+  language          String           @db.VarChar(20)
+  result            SubmissionResult
+  test_cases_passed Int              @default(0)
+  total_test_cases  Int
+  runtime_ms        Int?
+  memory_kb         Int?
+  execution_logs    Json?            @db.JsonB
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([match_id])
+}
+
+model RatingsHistory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id       String   @db.Uuid
+  user          User     @relation(fields: [user_id], references: [id])
+  match_id      String   @db.Uuid
+  match         Match    @relation(fields: [match_id], references: [id])
+  rating_before Int
+  rating_after  Int
+  rating_change Int
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id, created_at(sort: Desc)])
+}

@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #050505;
+    --foreground: #EAEAEA;
+    --muted: #888888;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    /* Font uses Inter globally */
+  }
+}
+
+@layer components {
+  .neon-border {
+    @apply border border-white/10 hover:border-primary shadow-[0_0_0px_rgba(0,240,255,0)] hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] transition-all duration-300;
+  }
+  
+  .neon-border-accent {
+    @apply border border-white/10 hover:border-accent shadow-[0_0_0px_rgba(255,46,99,0)] hover:shadow-[0_0_15px_rgba(255,46,99,0.2)] transition-all duration-300;
+  }
+
+  .neon-button {
+    @apply relative bg-surface border border-white/10 text-primary px-8 py-3 uppercase tracking-[0.2em] font-bold text-sm
+           hover:bg-primary hover:text-void hover:border-primary shadow-none hover:shadow-[0_0_30px_rgba(0,240,255,0.5)]
+           transition-all duration-300 overflow-hidden flex items-center justify-center gap-2;
+  }
+  
+  .neon-button-accent {
+    @apply relative bg-surface border border-white/10 text-accent px-8 py-3 uppercase tracking-[0.2em] font-bold text-sm
+           hover:bg-accent hover:text-void hover:border-accent shadow-none hover:shadow-[0_0_30px_rgba(255,46,99,0.5)]
+           transition-all duration-300 overflow-hidden flex items-center justify-center gap-2;
+  }
+
+  .glass-panel {
+    @apply bg-surface/90 backdrop-blur-md border border-white/5;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 240, 255, 0.5);
+  }
+}
